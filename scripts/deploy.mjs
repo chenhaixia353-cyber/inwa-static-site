@@ -202,10 +202,11 @@ const credentials = [
   '--endpoint',
   endpoint,
 ];
-// One file at a time, one thread: the bucket rejects a higher request rate,
-// and a rejected request is retried, which reads the body again and shows
-// as a progress over 100 percent. The retries wait ten seconds, the longest
-// coscli takes.
+// The bucket rejected a higher request rate during the full deploy of the
+// images, and a rejected request is retried, which reads the body again and
+// shows as a progress over 100 percent. A deploy now sends a few dozen small
+// files, so it runs four routines of two threads each; the retries wait ten
+// seconds, the longest coscli takes.
 //
 // coscli writes its logs and its checkpoint into `coscli_output` next to the
 // files it uploads, and refuses to upload a directory that holds it, so the
@@ -213,9 +214,9 @@ const credentials = [
 const coscliOutput = join(stateDir, 'coscli-output');
 const transfer = [
   '--routines',
-  '1',
+  '4',
   '--thread-num',
-  '1',
+  '2',
   '--retry-num',
   '10',
   '--err-retry-num',

@@ -2,10 +2,10 @@
 //
 //   npm run deploy
 //
-// The build is described by a manifest: every file of the build with its
-// modification time, its size and a content hash. The manifest is kept in the
-// bucket under `.inwa/manifest.json`, so the next deploy knows what is
-// already there.
+// The build is described by a manifest: every file of the build with the
+// hash of its content. The build writes it to `dist/.inwa/manifest.json`, the
+// deploy uploads it to the bucket under the same key and reads it back on
+// the next run, so it knows which files are already there.
 //
 // The deploy reads the manifest of the bucket first and uploads only the
 // files that changed and the files that are not in the bucket yet. The files
@@ -35,14 +35,14 @@ import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import { buildManifest, compareManifests } from './manifest.mjs';
+import { MANIFEST_KEY, buildManifest, compareManifests } from './manifest.mjs';
 
 const projectDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = join(projectDir, 'dist');
 const stateDir = join(projectDir, '.inwa');
-const manifestFile = join(stateDir, 'manifest.json');
+const manifestFile = join(distDir, MANIFEST_KEY);
 const remoteManifestFile = join(stateDir, 'remote-manifest.json');
-const manifestKey = '.inwa/manifest.json';
+const manifestKey = MANIFEST_KEY;
 // The manifest of the case assets, the first version of this file. It is
 // removed from the bucket once the new manifest is in place.
 const legacyManifestKey = '.inwa/assets-cases.json';
@@ -216,12 +216,18 @@ const transfer = [
   '--check-point',
 ];
 
-// The manifest of the build: every file with its modification time, its size
-// and its content hash.
+// The manifest of the build: every file with the hash of its content. The
+// build writes it into dist, a dist that was built without one gets it here.
 await mkdir(stateDir, { recursive: true });
-console.log('writing the manifest of the build');
-const manifest = await buildManifest(distDir);
-await writeFile(manifestFile, JSON.stringify(manifest));
+let manifest = await readFile(manifestFile, 'utf8')
+  .then((source) => JSON.parse(source))
+  .catch(() => null);
+if (!manifest) {
+  console.log('the build has no manifest, writing one');
+  manifest = await buildManifest(distDir);
+  await mkdir(dirname(manifestFile), { recursive: true });
+  await writeFile(manifestFile, JSON.stringify(manifest));
+}
 console.log(`${Object.keys(manifest.files).length} files in the build`);
 
 // The manifest of the bucket tells which files are already there.
@@ -252,12 +258,11 @@ if (!remote) {
   console.log('the bucket has no manifest, every file of the build is new');
 }
 
-const { added, changed, unchanged, touched, removed } = compareManifests(manifest, remote);
+const { added, changed, unchanged, removed } = compareManifests(manifest, remote);
 const upload = [...added, ...changed];
 console.log(
   `${upload.length} files to upload (${added.length} new, ${changed.length} changed), ` +
-    `${unchanged.length} unchanged (${touched.length} of them only moved their timestamp), ` +
-    `${removed.length} to remove`,
+    `${unchanged.length} unchanged, ${removed.length} to remove`,
 );
 
 if (dryRun) {

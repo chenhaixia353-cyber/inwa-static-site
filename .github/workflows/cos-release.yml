@@ -65,6 +65,12 @@ jobs:
         env:
           PUBLIC_BAIDU_ID: ${{ vars.PUBLIC_BAIDU_ID }}
 
+      # The manifest lists every file of the build with the hash of its
+      # content, the deploy uploads it to the bucket.
+      - name: Write the manifest
+        run: node scripts/manifest.mjs generate dist
+        working-directory: ${{ env.BUILD_PATH }}
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -104,8 +110,8 @@ jobs:
           chmod 755 "$RUNNER_TEMP/coscli"
           "$RUNNER_TEMP/coscli" --version
 
-      # The script uploads the case assets that changed, according to the
-      # manifest of the bucket, and syncs the rest of the site.
+      # The script uploads the files whose content hash is not in the
+      # manifest of the bucket yet.
       - name: Deploy to COS
         env:
           COS_BUCKET: ${{ env.COS_BUCKET }}

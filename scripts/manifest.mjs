@@ -1,27 +1,27 @@
 // The manifest of the build.
 //
-// The manifest lists every file of the build with its modification time, its
-// size and a content hash. The deploy writes the manifest of the build into
-// the bucket and reads it back on the next run, so it knows which files are
+// The manifest lists every file of the build with the hash of its content.
+// The build writes it into the build itself, the deploy uploads it to the
+// bucket and reads it back on the next run, so it knows which files are
 // already there.
 //
-//   node scripts/manifest.mjs generate dist .inwa/manifest.json
-//   node scripts/manifest.mjs compare .inwa/manifest.json .inwa/remote-manifest.json
+//   node scripts/manifest.mjs generate dist
+//   node scripts/manifest.mjs compare dist/.inwa/manifest.json .inwa/remote-manifest.json
 //
-// The modification time is the first thing that is compared: a file whose
-// time did not move is the same file. The hash settles the files whose time
-// did move, because a checkout does not keep the times: in CI every file of
-// the build looks new, while two builds of the same sources produce the same
-// bytes. The time is recorded all the same, it tells how fresh a file in the
-// bucket is.
+// The hash is the only thing that is compared: a file is the same file when
+// its bytes are the same. The modification time is not used, a checkout and
+// an artifact download do not keep it.
 
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { join, relative, resolve, sep } from 'node:path';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const MANIFEST_VERSION = 1;
+export const MANIFEST_VERSION = 2;
+
+// The manifest is part of the build, and the key it has in the bucket.
+export const MANIFEST_KEY = '.inwa/manifest.json';
 
 async function hashFile(path) {
   const hash = createHash('sha256');
@@ -30,7 +30,8 @@ async function hashFile(path) {
 }
 
 // Walks the directory and returns the manifest of the files it holds. The
-// paths are relative to the directory and always use slashes.
+// paths are relative to the directory and always use slashes. The manifest
+// itself is left out, it cannot hold its own hash.
 export async function buildManifest(dir, options = {}) {
   const { ignore = [] } = options;
   const root = resolve(dir);
@@ -42,18 +43,14 @@ export async function buildManifest(dir, options = {}) {
     for (const entry of entries) {
       const path = join(current, entry.name);
       const key = relative(root, path).split(sep).join('/');
+      if (key === MANIFEST_KEY) continue;
       if (ignore.some((pattern) => pattern.test(key))) continue;
       if (entry.isDirectory()) {
         await walk(path);
         continue;
       }
       if (!entry.isFile()) continue;
-      const info = await stat(path);
-      files[key] = {
-        mtime: info.mtime.toISOString(),
-        size: info.size,
-        hash: await hashFile(path),
-      };
+      files[key] = { hash: await hashFile(path) };
     }
   }
 
@@ -66,13 +63,11 @@ export async function buildManifest(dir, options = {}) {
 //   added     the file is not in the bucket yet
 //   changed   the file is in the bucket, but its content is not the same
 //   unchanged the file is in the bucket with the same content
-//   touched   the file is unchanged, but its modification time did move
 //   removed   the file is in the bucket, but it is not part of the build
 export function compareManifests(local, remote) {
   const added = [];
   const changed = [];
   const unchanged = [];
-  const touched = [];
   const previous = remote?.files ?? {};
 
   for (const [path, entry] of Object.entries(local.files)) {
@@ -86,20 +81,20 @@ export function compareManifests(local, remote) {
       continue;
     }
     unchanged.push(path);
-    if (before.mtime !== entry.mtime) touched.push(path);
   }
 
   const removed = Object.keys(previous).filter((path) => !local.files[path]);
 
-  return { added, changed, unchanged, touched, removed };
+  return { added, changed, unchanged, removed };
 }
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
 
   if (command === 'generate') {
-    const [dir, out] = args;
+    const [dir, out = join(dir, MANIFEST_KEY)] = args;
     const manifest = await buildManifest(dir);
+    await mkdir(dirname(out), { recursive: true });
     await writeFile(out, JSON.stringify(manifest));
     console.log(`${Object.keys(manifest.files).length} files written to ${out}`);
     return;
@@ -112,8 +107,7 @@ async function main() {
     const result = compareManifests(local, remote);
     console.log(
       `${result.added.length} added, ${result.changed.length} changed, ` +
-        `${result.unchanged.length} unchanged (${result.touched.length} of them moved), ` +
-        `${result.removed.length} removed`,
+        `${result.unchanged.length} unchanged, ${result.removed.length} removed`,
     );
     for (const path of [...result.added, ...result.changed, ...result.removed]) {
       console.log(`  ${path}`);
@@ -121,7 +115,7 @@ async function main() {
     return;
   }
 
-  console.error('usage: manifest.mjs generate <dir> <file> | manifest.mjs compare <local> <remote>');
+  console.error('usage: manifest.mjs generate <dir> [file] | manifest.mjs compare <local> <remote>');
   process.exit(1);
 }
 

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev --host 0.0.0.0 --port 4321",
-    "build": "astro build",
+    "build": "astro build && node scripts/manifest.mjs generate dist",
     "check": "astro check",
     "images": "node scripts/optimize-images.mjs",
     "deploy": "node scripts/deploy.mjs",

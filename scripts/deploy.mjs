@@ -307,6 +307,7 @@ try {
     if (files.length === 0) continue;
     for (const part of chunk(files, 50)) {
       console.log(`uploading ${part.length} ${group.name}`);
+      for (const path of part) console.log(`  ${path}`);
       const pattern = part.map(escapeRegExp).join('|');
       await run(
         coscli,

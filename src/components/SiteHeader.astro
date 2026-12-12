@@ -5,13 +5,13 @@ const currentPath = Astro.url.pathname;
 const isAboutPage = currentPath.startsWith(`${basePath}/about`);
 const isContactPage =
   currentPath.startsWith(`${basePath}/contact`) || currentPath.startsWith(`${basePath}/job/`);
-const workIsCurrent = !isAboutPage && !isContactPage;
+const workIsCurrent = currentPath.startsWith(`${basePath}/work`);
 ---
 
 <header class="site-header">
   <a class="wordmark" href={base} aria-label="INWA SPACE 首页">INWA SPACE</a>
   <nav class="desktop-nav" aria-label="Main navigation">
-    <a href={`${base}#work`} aria-current={workIsCurrent ? 'page' : undefined}>Work</a>
+    <a href={`${base}work/`} aria-current={workIsCurrent ? 'page' : undefined}>Work</a>
     <a href={`${base}about/`} aria-current={isAboutPage ? 'page' : undefined}>About</a>
     <a href={`${base}contact/`} aria-current={isContactPage ? 'page' : undefined}>Contact</a>
     <button class="search-toggle" type="button" aria-expanded="false" aria-controls="site-search" aria-label="搜索案例">
@@ -24,7 +24,7 @@ const workIsCurrent = !isAboutPage && !isContactPage;
   </button>
 </header>
 
-<form class="search-panel" id="site-search" role="search" action={base} method="get" hidden>
+<form class="search-panel" id="site-search" role="search" action={`${base}work/`} method="get" hidden>
   <label for="case-search">SEARCH PROJECTS</label>
   <input id="case-search" type="search" name="q" placeholder="输入项目或客户名称" autocomplete="off" />
   <button class="search-close" type="button" aria-label="关闭搜索">×</button>
@@ -36,7 +36,7 @@ const workIsCurrent = !isAboutPage && !isContactPage;
     <button class="menu-close" type="button" aria-label="关闭导航">CLOSE <span>×</span></button>
   </div>
   <div class="menu-links">
-    <a href={`${base}#work`} aria-current={workIsCurrent ? 'page' : undefined}><span>01</span>WORK</a>
+    <a href={`${base}work/`} aria-current={workIsCurrent ? 'page' : undefined}><span>01</span>WORK</a>
     <a href={`${base}about/`} aria-current={isAboutPage ? 'page' : undefined}><span>02</span>ABOUT</a>
     <a href={`${base}contact/`} aria-current={isContactPage ? 'page' : undefined}><span>03</span>CONTACT</a>
   </div>

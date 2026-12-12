@@ -56,7 +56,7 @@ const services = [
         <h2 id="services-title">以内容组织设计，<br />以设计完成表达。</h2>
         <div class="service-list">
           {services.map((service) => (
-            <a class="service-row" href={`${base}?category=${encodeURIComponent(service.category)}#work`}>
+            <a class="service-row" href={`${base}work/?category=${encodeURIComponent(service.category)}`}>
               <span class="service-number">{service.number}</span>
               <h3>{service.title}</h3>
               <p class="service-title-en">{service.titleEn}</p>
@@ -74,7 +74,7 @@ const services = [
 
     <section class="about-cta section-pad">
       <p class="eyebrow">OUR WORKS</p>
-      <a class="about-cta-link" href={`${base}#work`}>
+      <a class="about-cta-link" href={`${base}work/`}>
         <span class="about-cta-arrow" aria-hidden="true">↗</span>
         <span class="about-cta-title">我们做过的项目</span>
       </a>

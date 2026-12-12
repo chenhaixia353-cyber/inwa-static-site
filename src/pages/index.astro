@@ -1,15 +1,12 @@
 ---
 import { getCollection } from 'astro:content';
-import { CATEGORIES } from '../data/categories';
 import { HERO_SLUGS } from '../data/hero';
-import CaseCard from '../components/CaseCard.astro';
 import HeroCarousel from '../components/HeroCarousel.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 
 const cases = (await getCollection('cases')).sort((a, b) => a.data.order - b.data.order);
-const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
 
 const heroSlugs = HERO_SLUGS.filter((slug) => cases.some((item) => item.id === slug));
 const heroSlides = (heroSlugs.length > 0 ? heroSlugs : cases.slice(0, 6).map(({ id }) => id))
@@ -29,154 +26,11 @@ const heroSlides = (heroSlugs.length > 0 ? heroSlugs : cases.slice(0, 6).map(({ 
   title="INWA SPACE ｜北京品牌与空间设计机构"
   description="INWA SPACE 专注品牌策略与识别、展览视觉、文化空间和体验设计。"
   canonicalPath=""
-  bodyClass="page-ideas"
+  bodyClass="page-home"
 >
   <SiteHeader />
   <main id="top">
     <HeroCarousel slides={heroSlides} />
-
-    <section class="archive-header" aria-labelledby="archive-title">
-      <p class="eyebrow">INWA SPACE <span>/</span> BEIJING</p>
-      <h1 class="rotating-title" id="archive-title" aria-label="Design with purpose">
-        <span class="phrase phrase-active">MAKE MEANING</span>
-        <span class="phrase">DESIGN CULTURE</span>
-        <span class="phrase">SHAPE SPACE</span>
-        <span class="phrase">TELL STORIES</span>
-      </h1>
-      <p class="archive-description">联合设计，让品牌被看见，让空间被记住。</p>
-    </section>
-
-    <section class="work-section section-pad" id="work" aria-label="Selected projects">
-      <nav class="category-nav" aria-label="Filter by category">
-        {CATEGORIES.map(({ value, label }) => (
-          <button class="category-option" type="button" data-category={value} aria-pressed="false">
-            <span class="category-label category-label-en">{label}</span>
-            <span class="category-label category-label-zh" lang="zh-CN">{value}</span>
-          </button>
-        ))}
-        <button class="category-option is-active" type="button" data-category="" aria-pressed="true">
-          <span class="category-label category-label-en">ALL</span>
-          <span class="category-label category-label-zh" lang="zh-CN">全部</span>
-        </button>
-      </nav>
-      <div class="case-grid">
-        {cases.map(({ id, data }) => (
-          <CaseCard
-            slug={id}
-            title={data.title}
-            titleEn={data.titleEn}
-            category={data.category}
-            sector={data.sector}
-            services={data.services}
-            client={data.client}
-            cover={data.cover}
-            alt={data.alt}
-            order={data.order}
-            placeholder={data.placeholder}
-            visibleInitially={initiallyVisible.has(id)}
-          />
-        ))}
-      </div>
-      <p class="case-load-sentinel" id="case-load-sentinel" role="status" aria-live="polite"></p>
-      <p class="empty-state" hidden>No projects found.</p>
-    </section>
-
-    <section class="studio-strip section-pad" id="studio">
-      <p class="eyebrow">INDEPENDENT CREATIVE STUDIO / SINCE 2010</p>
-      <p>品牌识别、文化空间与体验设计。<a href={`${import.meta.env.BASE_URL}about/`}>MEET INWA SPACE <span>↗</span></a></p>
-    </section>
   </main>
   <SiteFooter />
 </SiteLayout>
-
-<script>
-  const cards = Array.from(document.querySelectorAll<HTMLElement>('.case-card'));
-  const categoryButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.category-option'));
-  const emptyState = document.querySelector<HTMLElement>('.empty-state');
-  const loadSentinel = document.querySelector<HTMLElement>('#case-load-sentinel');
-  const searchInput = document.querySelector<HTMLInputElement>('#case-search');
-  const phraseNodes = Array.from(document.querySelectorAll<HTMLElement>('.phrase'));
-  const pageSize = 4;
-  let activeCategory = '';
-  let phraseIndex = 0;
-  let loadedCount = pageSize;
-  let matchingCards: HTMLElement[] = [];
-  let loadObserver: IntersectionObserver | undefined;
-
-  function updateCards(reset = true) {
-    if (reset) loadedCount = pageSize;
-    const query = searchInput?.value.trim().toLocaleLowerCase() ?? '';
-    matchingCards = cards.filter((card) => {
-      const searchableText = `${card.textContent} ${card.dataset.client} ${card.dataset.sector} ${card.dataset.services}`.toLocaleLowerCase();
-      const matchesCategory = !activeCategory || card.dataset.category === activeCategory;
-      return matchesCategory && (!query || searchableText.includes(query));
-    });
-    if (!loadObserver) loadedCount = matchingCards.length;
-
-    const visibleCards = new Set(matchingCards.slice(0, loadedCount));
-    cards.forEach((card) => {
-      card.hidden = !visibleCards.has(card);
-    });
-
-    if (emptyState) emptyState.hidden = matchingCards.length > 0;
-    if (loadSentinel) {
-      const hasMore = loadedCount < matchingCards.length;
-      loadSentinel.hidden = matchingCards.length === 0;
-      loadSentinel.textContent = hasMore
-        ? `已加载 ${Math.min(loadedCount, matchingCards.length)} / ${matchingCards.length} 个项目，继续滚动查看更多`
-        : matchingCards.length > 0
-          ? `已显示全部 ${matchingCards.length} 个项目`
-          : '';
-      loadObserver?.unobserve(loadSentinel);
-      if (hasMore) loadObserver?.observe(loadSentinel);
-    }
-  }
-
-  if (loadSentinel && 'IntersectionObserver' in window) {
-    loadObserver = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting && loadedCount < matchingCards.length) {
-          loadedCount = Math.min(loadedCount + pageSize, matchingCards.length);
-          updateCards(false);
-        }
-      },
-      { rootMargin: '200px 0px' },
-    );
-  }
-
-  function applyCategory(value: string) {
-    activeCategory = value;
-    categoryButtons.forEach((option) => {
-      const active = option.dataset.category === value;
-      option.classList.toggle('is-active', active);
-      option.setAttribute('aria-pressed', String(active));
-    });
-  }
-
-  categoryButtons.forEach((button) => {
-    button.addEventListener('click', () => {
-      applyCategory(button.dataset.category ?? '');
-      updateCards();
-    });
-  });
-  searchInput?.addEventListener('input', () => updateCards());
-
-  const params = new URLSearchParams(window.location.search);
-  const initialQuery = params.get('q')?.trim() ?? '';
-  if (searchInput && initialQuery) {
-    searchInput.value = initialQuery;
-  }
-  const initialCategory = params.get('category')?.trim() ?? '';
-  if (categoryButtons.some((button) => button.dataset.category === initialCategory)) {
-    applyCategory(initialCategory);
-  }
-  updateCards();
-
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    window.setInterval(() => {
-      phraseNodes[phraseIndex]?.classList.remove('phrase-active');
-      phraseIndex = (phraseIndex + 1) % phraseNodes.length;
-      phraseNodes[phraseIndex]?.classList.add('phrase-active');
-    }, 3000);
-  }
-</script>

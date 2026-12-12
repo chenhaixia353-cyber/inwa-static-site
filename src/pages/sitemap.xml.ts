@@ -11,6 +11,7 @@ export async function GET({ site }: { site: URL | undefined }) {
     '',
     'about/',
     'contact/',
+    'work/',
     ...jobs.map((job) => `job/${job.slug}/`),
     // The collection order changes between builds, so the routes are sorted
     // to keep the sitemap the same when nothing else changed.

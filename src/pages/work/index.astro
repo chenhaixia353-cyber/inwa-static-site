@@ -8,6 +8,18 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 
 const cases = (await getCollection('cases')).sort((a, b) => a.data.order - b.data.order);
 const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
+
+// The clients of every category, in the order their first project shows up.
+const clientsByCategory = CATEGORIES.map(({ value }) => ({
+  category: value,
+  clients: [
+    ...new Set(
+      cases
+        .filter(({ data }) => data.category === value && data.client)
+        .map(({ data }) => data.client as string),
+    ),
+  ],
+})).filter(({ clients }) => clients.length > 0);
 ---
 
 <SiteLayout
@@ -42,6 +54,15 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
           <span class="category-label category-label-zh" lang="zh-CN">全部</span>
         </button>
       </nav>
+      {clientsByCategory.map(({ category, clients }) => (
+        <nav class="client-nav" data-category={category} aria-label={`${category} 客户`} hidden>
+          {clients.map((client) => (
+            <button class="client-option" type="button" data-client={client} aria-pressed="false">
+              {client}
+            </button>
+          ))}
+        </nav>
+      ))}
       <div class="case-grid">
         {cases.map(({ id, data }) => (
           <CaseCard
@@ -75,12 +96,15 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
 <script>
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.case-card'));
   const categoryButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.category-option'));
+  const clientNavs = Array.from(document.querySelectorAll<HTMLElement>('.client-nav'));
+  const clientButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.client-option'));
   const emptyState = document.querySelector<HTMLElement>('.empty-state');
   const loadSentinel = document.querySelector<HTMLElement>('#case-load-sentinel');
   const searchInput = document.querySelector<HTMLInputElement>('#case-search');
   const phraseNodes = Array.from(document.querySelectorAll<HTMLElement>('.phrase'));
   const pageSize = 4;
   let activeCategory = '';
+  let activeClient = '';
   let phraseIndex = 0;
   let loadedCount = pageSize;
   let matchingCards: HTMLElement[] = [];
@@ -92,7 +116,8 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
     matchingCards = cards.filter((card) => {
       const searchableText = `${card.textContent} ${card.dataset.client} ${card.dataset.sector} ${card.dataset.services}`.toLocaleLowerCase();
       const matchesCategory = !activeCategory || card.dataset.category === activeCategory;
-      return matchesCategory && (!query || searchableText.includes(query));
+      const matchesClient = !activeClient || card.dataset.client === activeClient;
+      return matchesCategory && matchesClient && (!query || searchableText.includes(query));
     });
     if (!loadObserver) loadedCount = matchingCards.length;
 
@@ -127,6 +152,15 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
     );
   }
 
+  function applyClient(value: string) {
+    activeClient = value;
+    clientButtons.forEach((option) => {
+      const active = option.dataset.client === value;
+      option.classList.toggle('is-active', active);
+      option.setAttribute('aria-pressed', String(active));
+    });
+  }
+
   function applyCategory(value: string) {
     activeCategory = value;
     categoryButtons.forEach((option) => {
@@ -134,11 +168,24 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
       option.classList.toggle('is-active', active);
       option.setAttribute('aria-pressed', String(active));
     });
+    // The clients belong to one category, so another category drops the client.
+    clientNavs.forEach((nav) => {
+      nav.hidden = nav.dataset.category !== value;
+    });
+    applyClient('');
   }
 
   categoryButtons.forEach((button) => {
     button.addEventListener('click', () => {
       applyCategory(button.dataset.category ?? '');
+      updateCards();
+    });
+  });
+
+  clientButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      // A second click on the active client shows the whole category again.
+      applyClient(button.dataset.client === activeClient ? '' : (button.dataset.client ?? ''));
       updateCards();
     });
   });

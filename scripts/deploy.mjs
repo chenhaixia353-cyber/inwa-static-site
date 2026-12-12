@@ -8,9 +8,9 @@
 // the next run, so it knows which files are already there.
 //
 // The deploy reads the manifest of the bucket first and uploads only the
-// files that changed and the files that are not in the bucket yet. The files
-// that are no longer part of the build are removed from the bucket, unless
-// COS_CLEAN is false.
+// files that changed and the files that are not in the bucket yet. A bucket
+// without a manifest is deployed in full. The files that are no longer part
+// of the build are removed from the bucket, unless COS_CLEAN is false.
 //
 // The bucket, region and CAM key come from the environment or from a `.env`
 // file in the project root:
@@ -202,9 +202,12 @@ const credentials = [
   '--endpoint',
   endpoint,
 ];
+// Eight files at a time keeps the request rate below the limit the bucket
+// enforces: a throttled request is retried, and the retry reads the body
+// again, which coscli counts a second time.
 const transfer = [
   '--routines',
-  '16',
+  '8',
   '--thread-num',
   '4',
   '--retry-num',
@@ -230,7 +233,8 @@ if (!manifest) {
 }
 console.log(`${Object.keys(manifest.files).length} files in the build`);
 
-// The manifest of the bucket tells which files are already there.
+// The manifest of the bucket tells which files are already there. A bucket
+// that has none, or one that cannot be read, is deployed in full.
 let remote = null;
 if (missing.length === 0) {
   await rm(remoteManifestFile, { force: true });
@@ -240,14 +244,13 @@ if (missing.length === 0) {
     remoteManifestFile,
     ...credentials,
   ]);
-  if (download.code !== 0 && !/not found|NoSuchKey|404/i.test(download.stderr)) {
-    console.error(download.stderr.trim());
-    console.error('the manifest of the bucket could not be read');
-    process.exit(1);
+  if (download.code !== 0) {
+    console.log(`the manifest of the bucket could not be read: ${download.stderr.trim()}`);
+  } else {
+    remote = await readFile(remoteManifestFile, 'utf8')
+      .then((source) => JSON.parse(source))
+      .catch(() => null);
   }
-  remote = await readFile(remoteManifestFile, 'utf8')
-    .then((source) => JSON.parse(source))
-    .catch(() => null);
 } else {
   remote = await readFile(remoteManifestFile, 'utf8')
     .then((source) => JSON.parse(source))

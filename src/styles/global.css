@@ -1038,6 +1038,18 @@ input:focus-visible {
   font-weight: 700;
 }
 
+.contact-row-social {
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: clamp(26px, 6.3vw, 91px);
+  padding-top: clamp(14px, 2.1vw, 30px);
+}
+
+.social-name {
+  font-size: clamp(15px, 1.55vw, 22px);
+  font-weight: 500;
+}
+
 .contact-block--studio .contact-body h2 {
   font-size: clamp(23px, 2.65vw, 38px);
 }
@@ -1926,6 +1938,15 @@ input:focus-visible {
 
   .contact-row {
     font-size: clamp(17px, 5vw, 24px);
+  }
+
+  .contact-row-social {
+    gap: 26px;
+    padding-top: 20px;
+  }
+
+  .social-name {
+    font-size: 15px;
   }
 
   .contact-body .address-cn {

@@ -1,7 +1,7 @@
 ---
 title: ATEC-2017 品牌形象
 titleEn: BRANDING OF ATEC
-category: 展陈设计
+category: 展陈
 sector: 科技与数码
 services:
   - 品牌识别

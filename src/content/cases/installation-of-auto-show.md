@@ -1,7 +1,7 @@
 ---
 title: 国车展装置
 titleEn: INSTALLATION OF AUTO SHOW
-category: 装置设计
+category: 装置
 sector: 文化与艺术
 services:
   - 展览视觉

@@ -1,7 +1,7 @@
 ---
 title: 李宁䨻装置
 titleEn: INSTALLATION OF LI-NING
-category: 装置设计
+category: 装置
 sector: 消费与生活
 services:
   - 展览视觉

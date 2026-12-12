@@ -1,7 +1,7 @@
 ---
 title: 高德地图北京总部品牌文化展陈设计
 titleEn: SPACE OF AMAP
-category: 展陈设计
+category: 展陈
 sector: 文化与空间
 services:
   - 空间体验

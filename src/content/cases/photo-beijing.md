@@ -1,7 +1,7 @@
 ---
 title: 北京国际摄影周
 titleEn: PHOTO BEIJING
-category: 展陈设计
+category: 展陈
 sector: 文化与艺术
 services:
   - 视觉识别

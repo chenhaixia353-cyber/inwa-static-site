@@ -37,6 +37,7 @@ const imagePath = `${base}${(cover ?? defaultCover).replace(/^\/+/, '')}`;
   class:list={['case-card', { 'case-card-placeholder': placeholder }]}
   data-client={client ?? ''}
   data-sector={sector ?? ''}
+  data-category={category ?? ''}
   data-services={services.join('|')}
   hidden={!visibleInitially}
 >
@@ -46,11 +47,7 @@ const imagePath = `${base}${(cover ?? defaultCover).replace(/^\/+/, '')}`;
         <img src={imagePath} alt={alt ?? title} loading="lazy" decoding="async" />
       </div>
       <div class="case-caption">
-        <div>
-          <h3>{titleEn} <span>{client}</span></h3>
-          <p>{title}</p>
-        </div>
-        <span class="case-category">{category}</span>
+        <h3>{title}</h3>
       </div>
     </>
   ) : (
@@ -60,11 +57,7 @@ const imagePath = `${base}${(cover ?? defaultCover).replace(/^\/+/, '')}`;
         <span class="case-arrow" aria-hidden="true">↗</span>
       </div>
       <div class="case-caption">
-        <div>
-          <h3>{titleEn} <span>{client}</span></h3>
-          <p>{title}</p>
-        </div>
-        <span class="case-category">{category}</span>
+        <h3>{title}</h3>
       </div>
     </a>
   )}

@@ -1,7 +1,7 @@
 ---
 title: 恭王府安善堂
 titleEn: ANSHAN HALL OF PRINCE KUNG
-category: 展陈设计
+category: 展陈
 sector: 文化与艺术
 services:
   - 展览视觉

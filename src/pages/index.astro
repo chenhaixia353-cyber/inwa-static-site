@@ -1,13 +1,28 @@
 ---
 import { getCollection } from 'astro:content';
+import { CATEGORIES } from '../data/categories';
+import { HERO_SLUGS } from '../data/hero';
 import CaseCard from '../components/CaseCard.astro';
+import HeroCarousel from '../components/HeroCarousel.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 
 const cases = (await getCollection('cases')).sort((a, b) => a.data.order - b.data.order);
-const projectCount = cases.length;
 const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
+
+const heroSlugs = HERO_SLUGS.filter((slug) => cases.some((item) => item.id === slug));
+const heroSlides = (heroSlugs.length > 0 ? heroSlugs : cases.slice(0, 6).map(({ id }) => id))
+  .map((slug) => cases.find((item) => item.id === slug))
+  .filter((item) => Boolean(item?.data.cover))
+  .map(({ id, data }) => ({
+    slug: id,
+    title: data.title,
+    titleEn: data.titleEn,
+    category: data.category,
+    cover: data.cover,
+    alt: data.alt,
+  }));
 ---
 
 <SiteLayout
@@ -18,6 +33,8 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
 >
   <SiteHeader />
   <main id="top">
+    <HeroCarousel slides={heroSlides} />
+
     <section class="archive-header" aria-labelledby="archive-title">
       <p class="eyebrow">INWA SPACE <span>/</span> BEIJING</p>
       <h1 class="rotating-title" id="archive-title" aria-label="Design with purpose">
@@ -30,18 +47,18 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
     </section>
 
     <section class="work-section section-pad" id="work" aria-label="Selected projects">
-      <div class="work-toolbar">
-        <nav class="filter-nav" aria-label="Filter projects">
-          <button class="filter-mode is-active" type="button" data-filter-mode="all" aria-pressed="true">All</button>
-          <button class="filter-mode" type="button" data-filter-mode="client" aria-pressed="false">Client</button>
-          <button class="filter-mode" type="button" data-filter-mode="sector" aria-pressed="false">Sector</button>
-          <button class="filter-mode" type="button" data-filter-mode="service" aria-pressed="false">Service</button>
-        </nav>
-        <span class="results-count" aria-live="polite">
-          <span id="visible-count">{String(projectCount).padStart(2, '0')}</span> PROJECTS
-        </span>
-      </div>
-      <div class="filter-options" id="filter-options" aria-label="Filter options" hidden></div>
+      <nav class="category-nav" aria-label="Filter by category">
+        {CATEGORIES.map(({ value, label }) => (
+          <button class="category-option" type="button" data-category={value} aria-pressed="false">
+            <span class="category-label category-label-en">{label}</span>
+            <span class="category-label category-label-zh" lang="zh-CN">{value}</span>
+          </button>
+        ))}
+        <button class="category-option is-active" type="button" data-category="" aria-pressed="true">
+          <span class="category-label category-label-en">ALL</span>
+          <span class="category-label category-label-zh" lang="zh-CN">全部</span>
+        </button>
+      </nav>
       <div class="case-grid">
         {cases.map(({ id, data }) => (
           <CaseCard
@@ -74,80 +91,25 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
 
 <script>
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.case-card'));
-  const modes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-mode]'));
-  const optionsPanel = document.querySelector<HTMLElement>('#filter-options');
-  const visibleCount = document.querySelector<HTMLElement>('#visible-count');
+  const categoryButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.category-option'));
   const emptyState = document.querySelector<HTMLElement>('.empty-state');
   const loadSentinel = document.querySelector<HTMLElement>('#case-load-sentinel');
   const searchInput = document.querySelector<HTMLInputElement>('#case-search');
   const phraseNodes = Array.from(document.querySelectorAll<HTMLElement>('.phrase'));
-  const terms = new Map<string, string>();
   const pageSize = 4;
-  let activeMode = 'all';
+  let activeCategory = '';
   let phraseIndex = 0;
   let loadedCount = pageSize;
   let matchingCards: HTMLElement[] = [];
   let loadObserver: IntersectionObserver | undefined;
-
-  function setActiveMode(mode: string) {
-    activeMode = mode;
-    terms.clear();
-    modes.forEach((button) => {
-      const active = button.dataset.filterMode === mode;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-    if (optionsPanel) {
-      optionsPanel.replaceChildren();
-      optionsPanel.hidden = !['client', 'sector', 'service'].includes(mode);
-    }
-    if (optionsPanel && !optionsPanel.hidden) {
-      const values = cards.flatMap((card) =>
-        mode === 'service'
-          ? (card.dataset.services ?? '').split('|').filter(Boolean)
-          : [card.dataset[mode] ?? ''],
-      ).filter(Boolean);
-      const uniqueValues = [...new Set(values)].sort((a, b) => a.localeCompare(b, 'zh-CN'));
-      const addOption = (label: string, value: string) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'filter-option';
-        button.textContent = label;
-        button.dataset.filterValue = value;
-        button.setAttribute('aria-pressed', 'false');
-        button.addEventListener('click', () => {
-          if (value) terms.set(mode, value);
-          else terms.delete(mode);
-          optionsPanel?.querySelectorAll('.filter-option').forEach((option) => {
-            option.classList.toggle('is-active', option === button);
-            option.setAttribute('aria-pressed', String(option === button));
-          });
-          updateCards();
-        });
-        optionsPanel?.append(button);
-      };
-      const allLabel = mode === 'client' ? 'All clients' : mode === 'sector' ? 'All sectors' : 'All services';
-      addOption(allLabel, '');
-      uniqueValues.forEach((value) => addOption(value, value));
-      optionsPanel.querySelector<HTMLButtonElement>('.filter-option')?.classList.add('is-active');
-    }
-    updateCards();
-  }
 
   function updateCards(reset = true) {
     if (reset) loadedCount = pageSize;
     const query = searchInput?.value.trim().toLocaleLowerCase() ?? '';
     matchingCards = cards.filter((card) => {
       const searchableText = `${card.textContent} ${card.dataset.client} ${card.dataset.sector} ${card.dataset.services}`.toLocaleLowerCase();
-      const matchesMode =
-        activeMode === 'client'
-          ? !terms.has('client') || card.dataset.client === terms.get('client')
-          : activeMode === 'sector'
-            ? !terms.has('sector') || card.dataset.sector === terms.get('sector')
-            : activeMode === 'service'
-              ? !terms.has('service') || (card.dataset.services ?? '').split('|').includes(terms.get('service') ?? '')
-              : true;
-      return matchesMode && (!query || searchableText.includes(query));
+      const matchesCategory = !activeCategory || card.dataset.category === activeCategory;
+      return matchesCategory && (!query || searchableText.includes(query));
     });
     if (!loadObserver) loadedCount = matchingCards.length;
 
@@ -156,7 +118,6 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
       card.hidden = !visibleCards.has(card);
     });
 
-    if (visibleCount) visibleCount.textContent = String(matchingCards.length).padStart(2, '0');
     if (emptyState) emptyState.hidden = matchingCards.length > 0;
     if (loadSentinel) {
       const hasMore = loadedCount < matchingCards.length;
@@ -183,18 +144,33 @@ const initiallyVisible = new Set(cases.slice(0, 4).map(({ id }) => id));
     );
   }
 
-  modes.forEach((button) => {
-    button.addEventListener('click', () => setActiveMode(button.dataset.filterMode ?? 'all'));
+  function applyCategory(value: string) {
+    activeCategory = value;
+    categoryButtons.forEach((option) => {
+      const active = option.dataset.category === value;
+      option.classList.toggle('is-active', active);
+      option.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  categoryButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      applyCategory(button.dataset.category ?? '');
+      updateCards();
+    });
   });
   searchInput?.addEventListener('input', () => updateCards());
 
-  const initialQuery = new URLSearchParams(window.location.search).get('q')?.trim() ?? '';
+  const params = new URLSearchParams(window.location.search);
+  const initialQuery = params.get('q')?.trim() ?? '';
   if (searchInput && initialQuery) {
     searchInput.value = initialQuery;
-    setActiveMode('all');
-  } else {
-    updateCards();
   }
+  const initialCategory = params.get('category')?.trim() ?? '';
+  if (categoryButtons.some((button) => button.dataset.category === initialCategory)) {
+    applyCategory(initialCategory);
+  }
+  updateCards();
 
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     window.setInterval(() => {

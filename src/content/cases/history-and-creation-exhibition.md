@@ -1,7 +1,7 @@
 ---
 title: 历史与创想展
 titleEn: HISTORY & CREATION EXHIBITION
-category: 展陈设计
+category: 展陈
 sector: 商业与地产
 services:
   - 展览视觉

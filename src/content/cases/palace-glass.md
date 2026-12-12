@@ -1,7 +1,7 @@
 ---
 title: 故宫博物院藏玻璃精品展视觉
 titleEn: VISUAL OF TPM
-category: 展陈设计
+category: 展陈
 sector: 文化与艺术
 services:
   - 展览视觉

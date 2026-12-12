@@ -1,7 +1,7 @@
 ---
 title: 阿里年陈135装置
 titleEn: INSTALLATION OF ALIBABA ANNIVERSARY
-category: 装置设计
+category: 装置
 sector: 科技与数码
 services:
   - 活动体验

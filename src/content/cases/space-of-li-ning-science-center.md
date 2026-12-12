@@ -1,7 +1,7 @@
 ---
 title: 李宁科学中心
 titleEn: SPACE OF LI-NING SCIENCE CENTER
-category: 展陈设计
+category: 展陈
 sector: 消费与生活
 services:
   - 空间体验

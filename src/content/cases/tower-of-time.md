@@ -1,7 +1,7 @@
 ---
 title: 时光塔
 titleEn: TOWER OF TIME
-category: 标识设计
+category: 标识
 sector: 文化与艺术
 services:
   - 展览视觉

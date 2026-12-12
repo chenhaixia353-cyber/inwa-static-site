@@ -1,7 +1,7 @@
 ---
 title: 高北十六品牌形象
 titleEn: BRANDING OF BLOCK 16
-category: 标识设计
+category: 标识
 sector: 商业与地产
 services:
   - 品牌识别

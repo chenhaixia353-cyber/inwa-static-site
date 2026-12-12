@@ -1,7 +1,7 @@
 ---
 title: 饿了么上海总部品牌文化展陈设计
 titleEn: SPACE OF ELEME
-category: 展陈设计
+category: 展陈
 sector: 科技与数码
 services:
   - 空间体验

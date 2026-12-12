@@ -1,7 +1,7 @@
 ---
 title: OPPO ACE2 手机发布会
 titleEn: LAUNCH EVENT
-category: 展陈设计
+category: 展陈
 sector: 科技与数码
 services:
   - 活动体验

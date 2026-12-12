@@ -7,7 +7,7 @@ export interface Job {
   requirements: string[];
 }
 
-export const recruitmentEmail = 'beijing@inwa.com.cn';
+export const recruitmentEmail = 'apia218@qq.com';
 
 export const jobs: Job[] = [
   {

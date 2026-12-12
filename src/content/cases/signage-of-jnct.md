@@ -1,7 +1,7 @@
 ---
 title: 济宁城投导示
 titleEn: SIGNAGE OF JNCT
-category: 标识设计
+category: 标识
 sector: 商业与地产
 services:
   - 导示系统

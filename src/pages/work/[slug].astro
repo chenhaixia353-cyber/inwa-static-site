@@ -24,7 +24,7 @@ export async function getStaticPaths() {
 
 const { entry, galleryFiles } = Astro.props;
 const { Content } = await render(entry);
-const { title, titleEn, category, cover, alt, client, year } = entry.data;
+const { title, titleEn, category, cover, alt, client } = entry.data;
 if (!titleEn || !category || !cover || !alt || !client) {
   throw new Error(`Case "${entry.id}" is missing required project-detail fields.`);
 }
@@ -61,14 +61,9 @@ const galleryImages = galleryFiles.slice(1).map((file: string, index: number) =>
       <img src={detailImagePath} alt={alt} fetchpriority="high" />
     </figure>
     <section class="project-intro">
-      <a class="back-link" href={`${base}#work`}>← 返回项目选集</a>
-      <p class="eyebrow">{category} / {client}{year ? ` / ${year}` : ''}</p>
-      <h1>{title} <span>{titleEn}</span></h1>
-    </section>
-    <section class="project-information">
-      <div class="section-heading">
-        <h2>PROJECT</h2>
-        <span>{client}</span>
+      <div class="project-heading">
+        <h1>{title}</h1>
+        <p class="project-category">{category}</p>
       </div>
       <div class="project-content">
         <div class="project-description prose" lang="zh-CN"><Content /></div>

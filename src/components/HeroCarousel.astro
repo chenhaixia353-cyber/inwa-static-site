@@ -1,0 +1,194 @@
+---
+import { CATEGORY_LABELS, type CategoryValue } from '../data/categories';
+
+export interface HeroSlide {
+  slug: string;
+  title: string;
+  titleEn?: string;
+  category?: CategoryValue;
+  cover?: string;
+  alt?: string;
+}
+
+interface Props {
+  slides: HeroSlide[];
+}
+
+const { slides } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const pad = (value: number) => String(value).padStart(2, '0');
+---
+
+{
+  slides.length > 0 && (
+    <section class="hero-carousel" aria-roledescription="carousel" aria-label="精选项目">
+      <div class="hero-track">
+        {slides.map((slide, index) => (
+          <article
+            class:list={['hero-slide', { 'is-active': index === 0 }]}
+            data-hero-slide={index}
+            aria-hidden={index === 0 ? 'false' : 'true'}
+            aria-label={`${index + 1} / ${slides.length}`}
+          >
+            <a
+              class="hero-slide-link"
+              href={`${base}work/${slide.slug}/`}
+              tabindex={index === 0 ? undefined : -1}
+            >
+              <img
+                class="hero-image"
+                src={`${base}${(slide.cover ?? '').replace(/^\/+/, '')}`}
+                alt={slide.alt ?? slide.title}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+              <div class="hero-slide-body">
+                <p class="hero-category">
+                  {slide.category ?? 'INWA SPACE'}
+                  {slide.category && <span class="hero-category-en">{CATEGORY_LABELS[slide.category]}</span>}
+                </p>
+                <h2 class="hero-title">{slide.title}</h2>
+                {slide.titleEn && <p class="hero-title-en">{slide.titleEn}</p>}
+                <span class="hero-view">
+                  VIEW PROJECT
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M3 21 21 3M9 3h12v12" />
+                  </svg>
+                </span>
+              </div>
+            </a>
+          </article>
+        ))}
+      </div>
+
+      <div class="hero-arrows">
+        <button class="hero-arrow" type="button" data-hero-prev aria-label="上一个项目">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M15 5 8 12l7 7" />
+          </svg>
+        </button>
+        <button class="hero-arrow" type="button" data-hero-next aria-label="下一个项目">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="m9 5 7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="hero-status">
+        <p class="hero-counter">
+          <span data-hero-current>{pad(1)}</span>
+          <span class="hero-counter-sep">/</span>
+          <span>{pad(slides.length)}</span>
+        </p>
+        <ul class="hero-dots">
+          {slides.map((slide, index) => (
+            <li>
+              <button
+                class:list={['hero-dot', { 'is-active': index === 0 }]}
+                type="button"
+                data-hero-dot={index}
+                aria-label={`查看第 ${index + 1} 个项目：${slide.title}`}
+                aria-current={index === 0 ? 'true' : 'false'}
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  const root = document.querySelector<HTMLElement>('.hero-carousel');
+
+  if (root) {
+    const slides = Array.from(root.querySelectorAll<HTMLElement>('.hero-slide'));
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.hero-slide-link'));
+    const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('.hero-dot'));
+    const currentLabel = root.querySelector<HTMLElement>('[data-hero-current]');
+    const prevButton = root.querySelector<HTMLButtonElement>('[data-hero-prev]');
+    const nextButton = root.querySelector<HTMLButtonElement>('[data-hero-next]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const interval = 6000;
+
+    let current = 0;
+    let timer: number | undefined;
+
+    function render(index: number) {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => {
+        const active = i === current;
+        slide.classList.toggle('is-active', active);
+        slide.setAttribute('aria-hidden', String(!active));
+        links[i]?.setAttribute('tabindex', active ? '0' : '-1');
+      });
+      dots.forEach((dot, i) => {
+        const active = i === current;
+        dot.classList.toggle('is-active', active);
+        dot.setAttribute('aria-current', String(active));
+      });
+      if (currentLabel) currentLabel.textContent = String(current + 1).padStart(2, '0');
+    }
+
+    function stop() {
+      if (timer !== undefined) {
+        window.clearInterval(timer);
+        timer = undefined;
+      }
+    }
+
+    function play() {
+      if (reduceMotion || timer !== undefined) return;
+      timer = window.setInterval(() => render(current + 1), interval);
+    }
+
+    function go(step: number) {
+      render(current + step);
+      stop();
+      play();
+    }
+
+    prevButton?.addEventListener('click', () => go(-1));
+    nextButton?.addEventListener('click', () => go(1));
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const index = Number(dot.dataset.heroDot ?? 0);
+        render(index);
+        stop();
+        play();
+      });
+    });
+
+    root.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        go(-1);
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        go(1);
+      }
+    });
+
+    root.addEventListener('mouseenter', stop);
+    root.addEventListener('mouseleave', play);
+    root.addEventListener('focusin', stop);
+    root.addEventListener('focusout', play);
+
+    let touchStartX = 0;
+    root.addEventListener('touchstart', (event) => {
+      touchStartX = event.touches[0]?.clientX ?? 0;
+    });
+    root.addEventListener('touchend', (event) => {
+      const delta = (event.changedTouches[0]?.clientX ?? 0) - touchStartX;
+      if (Math.abs(delta) > 40) go(delta < 0 ? 1 : -1);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else play();
+    });
+
+    play();
+  }
+</script>

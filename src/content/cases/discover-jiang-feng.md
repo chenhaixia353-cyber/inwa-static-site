@@ -1,7 +1,7 @@
 ---
 title: 百年江丰文献展
 titleEn: DISCOVER JIANG FENG
-category: 展陈设计
+category: 展陈
 sector: 文化与艺术
 services:
   - 展览视觉

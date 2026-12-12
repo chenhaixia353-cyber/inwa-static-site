@@ -1,7 +1,7 @@
 ---
 title: INCLUSION 品牌空间规范
 titleEn: BRANDING SPACE OF INCLUSION
-category: 展陈设计
+category: 展陈
 sector: 科技与数码
 services:
   - 空间体验

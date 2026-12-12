@@ -1,7 +1,7 @@
 ---
 title: 盈致未来文创
 titleEn: BRANDING OF INTO CREATE
-category: 标识设计
+category: 标识
 sector: 商业与地产
 services:
   - 品牌识别

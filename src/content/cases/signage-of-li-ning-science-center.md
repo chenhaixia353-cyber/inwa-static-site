@@ -1,7 +1,7 @@
 ---
 title: 李宁科学中心标识
 titleEn: SIGNAGE OF LI-NING SCIENCE CENTER
-category: 标识设计
+category: 标识
 sector: 消费与生活
 services:
   - 导示系统

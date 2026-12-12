@@ -1,7 +1,7 @@
 ---
 title: 蚂蚁财富伙伴大会
 titleEn: BRANDING & MOTION OF AFPC
-category: 标识设计
+category: 标识
 sector: 科技与数码
 services:
   - 品牌识别

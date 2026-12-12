@@ -1,7 +1,7 @@
 ---
 title: ATEC-2017 大会现场视频
 titleEn: MOTION SERIES
-category: 展陈设计
+category: 展陈
 sector: 科技与数码
 services:
   - 活动体验

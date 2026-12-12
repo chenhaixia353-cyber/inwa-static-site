@@ -1,7 +1,7 @@
 ---
 title: 联合设品牌
 titleEn: BRANDING OF LISPACE
-category: 标识设计
+category: 标识
 sector: 商业与地产
 services:
   - 品牌识别

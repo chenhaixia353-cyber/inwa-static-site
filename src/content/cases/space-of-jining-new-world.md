@@ -1,7 +1,7 @@
 ---
 title: 济宁新天地
 titleEn: SPACE OF JINING NEW WORLD
-category: 标识设计
+category: 标识
 sector: 商业与地产
 services:
   - 空间体验

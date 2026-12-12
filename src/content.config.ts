@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { CATEGORY_VALUES } from './data/categories';
 
 const cases = defineCollection({
   loader: glob({ base: './src/content/cases', pattern: '**/*.md' }),
@@ -8,7 +9,7 @@ const cases = defineCollection({
     .object({
       title: z.string(),
       titleEn: z.string().optional(),
-      category: z.string().optional(),
+      category: z.enum(CATEGORY_VALUES).optional(),
       sector: z.string().optional(),
       services: z.array(z.string()).default([]),
       cover: z.string().optional(),

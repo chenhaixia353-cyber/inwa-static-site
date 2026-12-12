@@ -1,7 +1,7 @@
 ---
 title: INCLUSION 品牌形象系统
 titleEn: BRANDING OF INCLUSION
-category: 标识设计
+category: 标识
 sector: 科技与数码
 services:
   - 品牌识别

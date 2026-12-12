@@ -1,7 +1,7 @@
 ---
 title: 高德装置
 titleEn: INSTALLATION OF AMAP
-category: 装置设计
+category: 装置
 sector: 科技与数码
 services:
   - 展览视觉

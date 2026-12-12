@@ -1,7 +1,7 @@
 ---
 title: 数安联盟品牌
 titleEn: BRANDING OF DS&PA
-category: 标识设计
+category: 标识
 sector: 科技与数码
 services:
   - 品牌识别

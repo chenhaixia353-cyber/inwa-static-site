@@ -1,7 +1,7 @@
 ---
 title: 囍市／隆福之春 电子音乐派对
 titleEn: XI FESTIVAL 2021
-category: 展陈设计
+category: 展陈
 sector: 文化与艺术
 services:
   - 活动体验

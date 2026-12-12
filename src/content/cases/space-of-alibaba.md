@@ -1,7 +1,7 @@
 ---
 title: 阿里巴巴访客中心西溪B区品牌文化展陈设计
 titleEn: SPACE OF ALIBABA
-category: 展陈设计
+category: 展陈
 sector: 科技与数码
 services:
   - 空间体验

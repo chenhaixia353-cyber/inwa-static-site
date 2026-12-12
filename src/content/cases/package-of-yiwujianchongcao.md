@@ -1,7 +1,7 @@
 ---
 title: 一物兼虫草
 titleEn: PACKAGE OF YIWUJIAN CORDYCEPS
-category: 包装设计
+category: 包装
 sector: 消费与生活
 services:
   - 包装设计

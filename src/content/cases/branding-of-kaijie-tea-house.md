@@ -1,7 +1,7 @@
 ---
 title: 凯捷茶庄
 titleEn: BRANDING OF KAIJIE TEA HOUSE
-category: 包装设计
+category: 包装
 sector: 消费与生活
 services:
   - 品牌识别

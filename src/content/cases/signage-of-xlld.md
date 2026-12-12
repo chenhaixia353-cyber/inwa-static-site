@@ -1,7 +1,7 @@
 ---
 title: 雪莲亮点导示
 titleEn: SIGNAGE OF XLLD
-category: 标识设计
+category: 标识
 sector: 消费与生活
 services:
   - 导示系统

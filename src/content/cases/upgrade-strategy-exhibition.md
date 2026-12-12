@@ -1,7 +1,7 @@
 ---
 title: 升级策略展
 titleEn: UPGRADE STRATEGY EXHIBITION
-category: 展陈设计
+category: 展陈
 sector: 商业与地产
 services:
   - 展览视觉

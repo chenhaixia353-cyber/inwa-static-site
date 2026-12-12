@@ -1,7 +1,7 @@
 ---
 title: 济宁市美术馆标识
 titleEn: BRANDING OF JNAM
-category: 标识设计
+category: 标识
 sector: 文化与艺术
 services:
   - 品牌识别

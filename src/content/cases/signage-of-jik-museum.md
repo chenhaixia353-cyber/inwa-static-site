@@ -1,7 +1,7 @@
 ---
 title: 景德镇御窑博物馆导示
 titleEn: SIGNAGE OF JIK MUSEUM
-category: 标识设计
+category: 标识
 sector: 文化与艺术
 services:
   - 导示系统

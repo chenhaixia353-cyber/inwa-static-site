@@ -1,7 +1,7 @@
 ---
 title: 蚂蚁森林农产品包装
 titleEn: PACKAGE OF ANT FOREST MUSHROOM&AGARIC
-category: 包装设计
+category: 包装
 sector: 消费与生活
 services:
   - 包装设计

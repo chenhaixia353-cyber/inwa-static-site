@@ -202,7 +202,7 @@ const credentials = [
   '--endpoint',
   endpoint,
 ];
-// Eight files at a time keeps the request rate below the limit the bucket
+// Four files at a time keeps the request rate below the limit the bucket
 // enforces: a throttled request is retried, and the retry reads the body
 // again, which coscli counts a second time.
 //
@@ -212,9 +212,9 @@ const credentials = [
 const coscliOutput = join(stateDir, 'coscli-output');
 const transfer = [
   '--routines',
-  '8',
-  '--thread-num',
   '4',
+  '--thread-num',
+  '2',
   '--retry-num',
   '5',
   '--err-retry-num',

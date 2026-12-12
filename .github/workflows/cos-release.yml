@@ -79,11 +79,21 @@ jobs:
     runs-on: ubuntu-latest
     environment: cos-release
     steps:
+      # The deploy script is part of the repository, so the deploy job needs
+      # the sources as well as the build.
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Download artifact
         uses: actions/download-artifact@v4
         with:
           name: site
           path: dist
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: Install COSCLI
         shell: bash
@@ -94,55 +104,14 @@ jobs:
           chmod 755 "$RUNNER_TEMP/coscli"
           "$RUNNER_TEMP/coscli" --version
 
-      - name: Incremental sync to COS (concurrent with retries)
-        shell: bash
+      # The script uploads the case assets that changed, according to the
+      # manifest of the bucket, and syncs the rest of the site.
+      - name: Deploy to COS
         env:
           COS_BUCKET: ${{ env.COS_BUCKET }}
           COS_REGION: ${{ env.COS_REGION }}
           COS_SECRET_ID: ${{ env.COS_SECRET_ID }}
           COS_SECRET_KEY: ${{ env.COS_SECRET_KEY }}
           COS_CLEAN: ${{ vars.COS_CLEAN || 'true' }}
-        run: |
-          set -euo pipefail
-          COSCLI="$RUNNER_TEMP/coscli"
-          DESTINATION="cos://${COS_BUCKET}/"
-          ENDPOINT="cos.${COS_REGION}.myqcloud.com"
-
-          # sync skips files already matching at the destination, including
-          # unchanged assets/cases, while transferring new or changed files.
-          sync_group() {
-            local name="$1"
-            local meta="$2"
-            shift 2
-            local args=(
-              sync dist "$DESTINATION"
-              --recursive
-              --routines 16
-              --thread-num 4
-              --retry-num 5
-              --err-retry-num 5
-              --err-retry-interval 2
-              --check-point
-              --force
-              --secret-id "$COS_SECRET_ID"
-              --secret-key "$COS_SECRET_KEY"
-              --endpoint "$ENDPOINT"
-              --meta "$meta"
-              "$@"
-            )
-
-            # Preserve the workflow's previous clean behavior, but only when enabled.
-            if [[ "$COS_CLEAN" == "true" ]]; then
-              args+=(--delete)
-            fi
-
-            echo "syncing the $name"
-            "$COSCLI" "${args[@]}"
-          }
-
-          # The pages are read again on every visit, the images and the
-          # hashed bundles can stay in the browser cache for a year.
-          sync_group assets "Cache-Control:public, max-age=31536000, immutable" \
-            --include "^(assets/|_astro/)"
-          sync_group pages "Cache-Control:no-cache" \
-            --exclude "^(assets/|_astro/)"
+          COSCLI_PATH: ${{ runner.temp }}/coscli
+        run: node scripts/deploy.mjs --skip-build

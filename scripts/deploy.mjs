@@ -2,10 +2,15 @@
 //
 //   npm run deploy
 //
-// The site is built with the root base path and synced to the bucket root
-// with coscli, the same way the release workflow does it: files that are
-// already in the bucket with the same CRC64 are skipped, so a release that
-// only touches a few pages uploads a few files.
+// The build is described by a manifest: every file of the build with its
+// modification time, its size and a content hash. The manifest is kept in the
+// bucket under `.inwa/manifest.json`, so the next deploy knows what is
+// already there.
+//
+// The deploy reads the manifest of the bucket first and uploads only the
+// files that changed and the files that are not in the bucket yet. The files
+// that are no longer part of the build are removed from the bucket, unless
+// COS_CLEAN is false.
 //
 // The bucket, region and CAM key come from the environment or from a `.env`
 // file in the project root:
@@ -19,23 +24,41 @@
 // TENCENT_CLOUD_SECRET_ID/TENCENT_CLOUD_SECRET_KEY are accepted as well.
 // Set COS_CLEAN=false to keep the files that are no longer part of the
 // build, and COSCLI_PATH to use a coscli that is already installed.
+//
+//   --skip-build  deploy the dist that is already there
+//   --dry-run     show what would be uploaded, without touching the bucket
 
 import { spawn } from 'node:child_process';
-import { chmod, mkdir, readFile, stat } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { chmod, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { fileURLToPath } from 'node:url';
+import { buildManifest, compareManifests } from './manifest.mjs';
+
+const projectDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const distDir = join(projectDir, 'dist');
+const stateDir = join(projectDir, '.inwa');
+const manifestFile = join(stateDir, 'manifest.json');
+const remoteManifestFile = join(stateDir, 'remote-manifest.json');
+const manifestKey = '.inwa/manifest.json';
+// The manifest of the case assets, the first version of this file. It is
+// removed from the bucket once the new manifest is in place.
+const legacyManifestKey = '.inwa/assets-cases.json';
 
 const coscliVersion = '1.0.9';
-const cacheDir = '.cache';
+const cacheDir = join(projectDir, '.cache');
 const coscliPath = join(cacheDir, `coscli-v${coscliVersion}`);
+
+const assetsMeta = 'Cache-Control:public, max-age=31536000, immutable';
+const pagesMeta = 'Cache-Control:no-cache';
 
 // The values that are not part of the environment yet come from `.env`.
 async function loadEnvFile() {
   let source;
   try {
-    source = await readFile('.env', 'utf8');
+    source = await readFile(join(projectDir, '.env'), 'utf8');
   } catch {
     return;
   }
@@ -48,13 +71,28 @@ async function loadEnvFile() {
 }
 
 function run(command, args, options = {}) {
+  const { allowFailure = false, ...rest } = options;
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: 'inherit', ...options });
+    const child = spawn(command, args, { stdio: 'inherit', ...rest });
     child.on('error', reject);
     child.on('close', (code) => {
-      if (code === 0) resolve();
+      if (code === 0 || allowFailure) resolve(code);
       else reject(new Error(`${command} exited with ${code}`));
     });
+  });
+}
+
+// Runs coscli and keeps the error output, so a missing object can be told
+// apart from a broken connection.
+function runQuiet(command, args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'], ...options });
+    let stderr = '';
+    child.stderr?.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ code, stderr }));
   });
 }
 
@@ -91,6 +129,19 @@ async function ensureCoscli() {
   return coscliPath;
 }
 
+// The filters of coscli match the paths of the local files as they are
+// written on the command line. Running the upload from inside the build
+// directory makes them the same as the keys of the bucket.
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function chunk(items, size) {
+  const groups = [];
+  for (let index = 0; index < items.length; index += size) {
+    groups.push(items.slice(index, index + size));
+  }
+  return groups;
+}
+
 await loadEnvFile();
 
 const bucket = process.env.COS_BUCKET;
@@ -104,23 +155,29 @@ const secretKey =
   process.env.TENCENTCLOUD_SECRET_KEY ??
   process.env.TENCENT_CLOUD_SECRET_KEY;
 
+const dryRun = process.argv.includes('--dry-run');
+const skipBuild = process.argv.includes('--skip-build');
+const clean = (process.env.COS_CLEAN || 'true') === 'true';
+
 const missing = [];
 if (!bucket) missing.push('COS_BUCKET');
 if (!region) missing.push('COS_REGION');
 if (!secretId) missing.push('COS_SECRET_ID');
 if (!secretKey) missing.push('COS_SECRET_KEY');
 if (missing.length > 0) {
-  console.error(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set`);
-  console.error('put them in the environment or in a .env file in the project root');
-  process.exit(1);
+  if (!dryRun) {
+    console.error(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set`);
+    console.error('put them in the environment or in a .env file in the project root');
+    process.exit(1);
+  }
+  console.log(`dry run: ${missing.join(', ')} are not set, the bucket is not read`);
 }
-
-const skipBuild = process.argv.includes('--skip-build');
 
 if (!skipBuild) {
   console.log('building the site');
   try {
     await run(process.execPath, ['node_modules/astro/astro.js', 'build', '--base', '/'], {
+      cwd: projectDir,
       env: { ...process.env, SITE_URL: process.env.SITE_URL || 'https://i-space.design' },
     });
   } catch {
@@ -129,10 +186,23 @@ if (!skipBuild) {
   }
 }
 
+const build = await stat(distDir).catch(() => null);
+if (!build?.isDirectory()) {
+  console.error('there is no build in dist, run the build first');
+  process.exit(1);
+}
+
 const coscli = await ensureCoscli();
 const endpoint = `cos.${region}.myqcloud.com`;
-const common = [
-  '--recursive',
+const credentials = [
+  '--secret-id',
+  secretId ?? '',
+  '--secret-key',
+  secretKey ?? '',
+  '--endpoint',
+  endpoint,
+];
+const transfer = [
   '--routines',
   '16',
   '--thread-num',
@@ -144,51 +214,156 @@ const common = [
   '--err-retry-interval',
   '2',
   '--check-point',
-  '--force',
-  '--secret-id',
-  secretId,
-  '--secret-key',
-  secretKey,
-  '--endpoint',
-  endpoint,
 ];
-const clean = (process.env.COS_CLEAN || 'true') === 'true';
 
-// The pages are read again on every visit, the images and the hashed
-// bundles can stay in the browser cache for a year.
+// The manifest of the build: every file with its modification time, its size
+// and its content hash.
+await mkdir(stateDir, { recursive: true });
+console.log('writing the manifest of the build');
+const manifest = await buildManifest(distDir);
+await writeFile(manifestFile, JSON.stringify(manifest));
+console.log(`${Object.keys(manifest.files).length} files in the build`);
+
+// The manifest of the bucket tells which files are already there.
+let remote = null;
+if (missing.length === 0) {
+  await rm(remoteManifestFile, { force: true });
+  const download = await runQuiet(coscli, [
+    'cp',
+    `cos://${bucket}/${manifestKey}`,
+    remoteManifestFile,
+    ...credentials,
+  ]);
+  if (download.code !== 0 && !/not found|NoSuchKey|404/i.test(download.stderr)) {
+    console.error(download.stderr.trim());
+    console.error('the manifest of the bucket could not be read');
+    process.exit(1);
+  }
+  remote = await readFile(remoteManifestFile, 'utf8')
+    .then((source) => JSON.parse(source))
+    .catch(() => null);
+} else {
+  remote = await readFile(remoteManifestFile, 'utf8')
+    .then((source) => JSON.parse(source))
+    .catch(() => null);
+}
+
+if (!remote) {
+  console.log('the bucket has no manifest, every file of the build is new');
+}
+
+const { added, changed, unchanged, touched, removed } = compareManifests(manifest, remote);
+const upload = [...added, ...changed];
+console.log(
+  `${upload.length} files to upload (${added.length} new, ${changed.length} changed), ` +
+    `${unchanged.length} unchanged (${touched.length} of them only moved their timestamp), ` +
+    `${removed.length} to remove`,
+);
+
+if (dryRun) {
+  for (const path of upload) console.log(`  upload ${path}`);
+  for (const path of removed) console.log(`  remove ${path}`);
+  console.log('dry run: nothing was written to the bucket');
+  process.exit(0);
+}
+
+// The pages are read again on every visit, the images and the hashed bundles
+// can stay in the browser cache for a year. Each group carries its own
+// Cache-Control.
+const isAsset = (path) => path.startsWith('assets/') || path.startsWith('_astro/');
 const groups = [
   {
     name: 'assets',
-    filter: ['--include', '^(assets/|_astro/)'],
-    meta: 'Cache-Control:public, max-age=31536000, immutable',
+    test: isAsset,
+    meta: assetsMeta,
   },
   {
     name: 'pages',
-    filter: ['--exclude', '^(assets/|_astro/)'],
-    meta: 'Cache-Control:no-cache',
+    test: (path) => !isAsset(path),
+    meta: pagesMeta,
   },
 ];
 
-for (const group of groups) {
-  const args = [
-    'sync',
-    'dist',
-    `cos://${bucket}/`,
-    ...common,
-    ...group.filter,
-    '--meta',
-    group.meta,
-  ];
-  if (clean) args.push('--delete');
+try {
+  for (const group of groups) {
+    const files = upload.filter(group.test);
+    if (files.length === 0) continue;
+    for (const part of chunk(files, 50)) {
+      console.log(`uploading ${part.length} ${group.name}`);
+      const pattern = part.map(escapeRegExp).join('|');
+      await run(
+        coscli,
+        [
+          'cp',
+          '-r',
+          './',
+          `cos://${bucket}/`,
+          '--include',
+          `^(${pattern})$`,
+          '--meta',
+          group.meta,
+          ...transfer,
+          ...credentials,
+        ],
+        { cwd: distDir },
+      );
+    }
+  }
+} catch {
+  console.error('the files could not be uploaded');
+  process.exit(1);
+}
 
-  console.log(`syncing the ${group.name} to cos://${bucket}/ (${endpoint})`);
-  try {
-    await run(coscli, args);
-  } catch {
-    console.error(
-      `the sync of the ${group.name} failed, check the bucket name, the region and the CAM key`,
-    );
-    process.exit(1);
+if (clean && removed.length > 0) {
+  for (const path of removed) {
+    console.log(`removing ${path}`);
+    const deletion = await runQuiet(coscli, [
+      'rm',
+      `cos://${bucket}/${path}`,
+      '--force',
+      ...credentials,
+    ]);
+    if (deletion.code !== 0 && !/not found|NoSuchKey|404/i.test(deletion.stderr)) {
+      console.error(deletion.stderr.trim());
+      console.error(`${path} could not be removed`);
+      process.exit(1);
+    }
   }
 }
+
+// The manifest goes last, so a deploy that fails halfway uploads the same
+// files again on the next run.
+console.log(`uploading the manifest to cos://${bucket}/${manifestKey}`);
+try {
+  await run(
+    coscli,
+    [
+      'cp',
+      manifestFile,
+      `cos://${bucket}/${manifestKey}`,
+      '--meta',
+      pagesMeta,
+      ...transfer,
+      ...credentials,
+    ],
+    { cwd: projectDir },
+  );
+} catch {
+  console.error('the manifest could not be uploaded');
+  process.exit(1);
+}
+
+// The manifest of the case assets is not used anymore.
+if (remote) {
+  const legacy = await runQuiet(coscli, [
+    'rm',
+    `cos://${bucket}/${legacyManifestKey}`,
+    '--force',
+    ...credentials,
+  ]);
+  if (legacy.code === 0) {
+    console.log(`removed the old manifest cos://${bucket}/${legacyManifestKey}`);
+  }
+}
+
 console.log('done');

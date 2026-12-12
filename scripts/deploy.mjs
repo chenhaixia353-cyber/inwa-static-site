@@ -202,9 +202,10 @@ const credentials = [
   '--endpoint',
   endpoint,
 ];
-// Four files at a time keeps the request rate below the limit the bucket
-// enforces: a throttled request is retried, and the retry reads the body
-// again, which coscli counts a second time.
+// One file at a time, one thread: the bucket rejects a higher request rate,
+// and a rejected request is retried, which reads the body again and shows
+// as a progress over 100 percent. The retries wait ten seconds, the longest
+// coscli takes.
 //
 // coscli writes its logs and its checkpoint into `coscli_output` next to the
 // files it uploads, and refuses to upload a directory that holds it, so the
@@ -212,15 +213,15 @@ const credentials = [
 const coscliOutput = join(stateDir, 'coscli-output');
 const transfer = [
   '--routines',
-  '4',
+  '1',
   '--thread-num',
-  '2',
+  '1',
   '--retry-num',
-  '5',
+  '10',
   '--err-retry-num',
-  '5',
+  '10',
   '--err-retry-interval',
-  '2',
+  '10',
   '--check-point',
   '--fail-output-path',
   coscliOutput,

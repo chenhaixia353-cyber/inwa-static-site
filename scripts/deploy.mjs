@@ -205,6 +205,11 @@ const credentials = [
 // Eight files at a time keeps the request rate below the limit the bucket
 // enforces: a throttled request is retried, and the retry reads the body
 // again, which coscli counts a second time.
+//
+// coscli writes its logs and its checkpoint into `coscli_output` next to the
+// files it uploads, and refuses to upload a directory that holds it, so the
+// output goes next to the manifest instead.
+const coscliOutput = join(stateDir, 'coscli-output');
 const transfer = [
   '--routines',
   '8',
@@ -217,6 +222,10 @@ const transfer = [
   '--err-retry-interval',
   '2',
   '--check-point',
+  '--fail-output-path',
+  coscliOutput,
+  '--process-log-path',
+  coscliOutput,
 ];
 
 // The manifest of the build: every file with the hash of its content. The

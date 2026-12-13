@@ -1,5 +1,5 @@
 ---
-import { CATEGORY_LABELS, type CategoryValue } from '../data/categories';
+import type { CategoryValue } from '../data/categories';
 
 export interface HeroSlide {
   slug: string;
@@ -33,6 +33,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
             <a
               class="hero-slide-link"
               href={`${base}work/${slide.slug}/`}
+              aria-label={slide.title}
               tabindex={index === 0 ? undefined : -1}
             >
               <img
@@ -42,20 +43,6 @@ const pad = (value: number) => String(value).padStart(2, '0');
                 loading={index === 0 ? 'eager' : 'lazy'}
                 decoding="async"
               />
-              <div class="hero-slide-body">
-                <p class="hero-category">
-                  {slide.category ?? 'INWA SPACE'}
-                  {slide.category && <span class="hero-category-en">{CATEGORY_LABELS[slide.category]}</span>}
-                </p>
-                <h2 class="hero-title">{slide.title}</h2>
-                {slide.titleEn && <p class="hero-title-en">{slide.titleEn}</p>}
-                <span class="hero-view">
-                  VIEW PROJECT
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M3 21 21 3M9 3h12v12" />
-                  </svg>
-                </span>
-              </div>
             </a>
           </article>
         ))}

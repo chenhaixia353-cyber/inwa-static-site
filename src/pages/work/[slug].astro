@@ -40,10 +40,10 @@ const projectDescription =
   fullProjectDescription.length > 120
     ? `${fullProjectDescription.slice(0, 117).trimEnd()}…`
     : fullProjectDescription;
-const detailImagePath = galleryFiles[0]
-  ? `${base}assets/cases/${entry.id}/${galleryFiles[0]}`
-  : `${base}${cover.replace(/^\/+/, '')}`;
-const galleryImages = galleryFiles.slice(1).map((file: string, index: number) => ({
+// The cover fills the top of the page behind the header, the gallery
+// images follow below it.
+const coverImagePath = `${base}${cover.replace(/^\/+/, '')}`;
+const galleryImages = galleryFiles.map((file: string, index: number) => ({
   src: `${base}assets/cases/${entry.id}/${file}`,
   alt: `${title} 项目图片 ${index + 1}`,
 }));
@@ -54,11 +54,12 @@ const galleryImages = galleryFiles.slice(1).map((file: string, index: number) =>
   description={projectDescription}
   canonicalPath={`work/${entry.id}/`}
   socialImage={cover}
+  bodyClass="page-project"
 >
   <SiteHeader />
   <main id="top" class="project-page">
     <figure class="project-cover">
-      <img src={detailImagePath} alt={alt} fetchpriority="high" />
+      <img src={coverImagePath} alt={alt} fetchpriority="high" />
     </figure>
     <section class="project-intro">
       <div class="project-heading">

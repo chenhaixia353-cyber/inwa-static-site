@@ -44,19 +44,22 @@ body.page-home {
 body.page-ideas .site-header,
 body.page-home .site-header,
 body.page-about .site-header,
-body.page-careers .site-header {
+body.page-careers .site-header,
+body.page-project .site-header {
   background: transparent;
 }
 
 /* The carousel fills the screen and the header sits on top of it. */
-body.page-home .site-header {
+body.page-home .site-header,
+body.page-project .site-header {
   position: absolute;
   top: 0;
   right: 0;
   left: 0;
 }
 
-body.page-home .hero-carousel {
+body.page-home .hero-carousel,
+body.page-project .project-cover {
   height: 100vh;
   height: 100svh;
 }
@@ -353,20 +356,6 @@ input:focus-visible {
   overflow: hidden;
 }
 
-.hero-slide-link::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.84) 0%,
-    rgba(0, 0, 0, 0.5) 26%,
-    rgba(0, 0, 0, 0.16) 56%,
-    rgba(0, 0, 0, 0) 100%
-  );
-}
-
 .hero-image {
   width: 100%;
   height: 100%;
@@ -379,96 +368,43 @@ input:focus-visible {
   transform: scale(1);
 }
 
-.hero-slide-body {
-  position: absolute;
-  z-index: 2;
-  right: var(--page-gutter);
-  bottom: clamp(28px, 4vw, 56px);
-  left: var(--page-gutter);
-  max-width: min(900px, 80%);
-  text-shadow: 0 1px 26px rgba(0, 0, 0, 0.35);
-}
-
-.hero-category {
-  margin: 0 0 12px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-}
-
-.hero-category-en {
-  margin-left: 8px;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.hero-title {
-  margin: 0;
-  font-size: clamp(28px, 3.5vw, 54px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.12;
-}
-
-.hero-title-en {
-  margin: 10px 0 0;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: clamp(12px, 1.15vw, 17px);
-  letter-spacing: 0.03em;
-}
-
-.hero-view {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.55);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-}
-
-.hero-view svg {
-  width: 14px;
-  height: 14px;
-}
-
+/* One arrow on each side; the row itself lets the clicks through to the slide. */
 .hero-arrows {
   position: absolute;
   z-index: 3;
   top: 50%;
   right: var(--page-gutter);
+  left: var(--page-gutter);
   display: flex;
-  gap: 8px;
+  justify-content: space-between;
   transform: translateY(-50%);
+  pointer-events: none;
 }
 
+/* The arrows stay out of the picture until the pointer reaches their side:
+   the padding is the hot zone, the negative margin keeps the arrow in place. */
 .hero-arrow {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  margin: -28px;
+  padding: 28px;
+  border: 0;
+  background: transparent;
   color: #fff;
   cursor: pointer;
-  transition:
-    background 200ms ease,
-    border-color 200ms ease,
-    color 200ms ease;
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity 200ms ease;
 }
 
 .hero-arrow svg {
-  width: 20px;
-  height: 20px;
+  display: block;
+  width: clamp(26px, 3vw, 44px);
+  height: clamp(26px, 3vw, 44px);
+  stroke-width: 1.2;
 }
 
-.hero-arrow:hover {
-  border-color: #fff;
-  background: #fff;
-  color: #111;
+.hero-arrow:hover,
+.hero-arrow:focus-visible {
+  opacity: 1;
 }
 
 .hero-status {
@@ -1513,18 +1449,6 @@ input:focus-visible {
   padding-bottom: clamp(70px, 10vw, 130px);
 }
 
-@media (max-width: 959px) {
-  .project-cover {
-    height: 40vh;
-  }
-}
-
-@media (max-width: 767px) {
-  .project-cover {
-    height: 35vh;
-  }
-}
-
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -1579,27 +1503,6 @@ input:focus-visible {
 
   .hero-arrows {
     display: none;
-  }
-
-  .hero-slide-body {
-    right: var(--page-gutter);
-    bottom: 74px;
-    left: var(--page-gutter);
-    max-width: none;
-  }
-
-  .hero-category {
-    margin-bottom: 8px;
-    font-size: 10px;
-  }
-
-  .hero-title-en {
-    margin-top: 8px;
-  }
-
-  .hero-view {
-    margin-top: 16px;
-    font-size: 10px;
   }
 
   .hero-status {
